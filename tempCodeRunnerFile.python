@@ -1,0 +1,28 @@
+from sympy import *
+
+# Определяем переменные
+x, y, z = symbols('x y z')
+
+# Новая функция: tg(x^2 * y^z * exp(3x+z))
+u = tan(x**2 * y**z * exp(3*x + z))
+
+# Значения переменных
+x_val, y_val, z_val = 0.215, 0.816, 0.729
+dx, dy, dz = 0.07, 0.08, 0.04  # погрешности измерений
+
+# Значение функции в точке
+fu = u.subs({x: x_val, y: y_val, z: z_val}).evalf()
+print(f"Значение функции: {fu}")
+
+# Частные производные, умноженные на погрешности
+ux = abs(diff(u, x).subs({x: x_val, y: y_val, z: z_val}).evalf() * dx)
+uy = abs(diff(u, y).subs({x: x_val, y: y_val, z: z_val}).evalf() * dy)
+uz = abs(diff(u, z).subs({x: x_val, y: y_val, z: z_val}).evalf() * dz)
+
+# Абсолютная погрешность
+absolute_sin = ux + uy + uz
+print(f"Абсолютная погрешность: {absolute_sin}")
+
+# Относительная погрешность в процентах
+otnos_sin = (absolute_sin / abs(fu)) * 100
+print(f"Относительная погрешность: {otnos_sin} %")
