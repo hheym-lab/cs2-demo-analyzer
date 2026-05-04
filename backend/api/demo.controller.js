@@ -1,49 +1,54 @@
+import multer from "multer"
 import { pool } from "../db/index.js"
-import { processDemo } from "../workers/demoWorker.js"
+import { Worker } from "worker_threads"
+import path from "path"
+import { fileURLToPath } from "url"
 
-export async function uploadDemo(req, res) {
+const upload = multer({ dest: "uploads/" })
+export { upload }
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+
+export const uploadDemo = async (req, res) => {
 
   const file = req.file
 
   if (!file) {
-    return res.status(400).json({ error: "No file uploaded" })
+    return res.status(400).json({ error: "no file uploaded" })
   }
 
-  const result = await pool.query(
-    "INSERT INTO demo_uploads(filename, status) VALUES($1, $2) RETURNING id",
-    [file.filename, "processing"]
+  const r = await pool.query(
+    "INSERT INTO demo_uploads(user_id,filename,status) VALUES($1,$2,$3) RETURNING id",
+    [req.user.id, file.filename, "processing"]
   )
 
-  const uploadId = result.rows[0].id
+  const uploadId = r.rows[0].id
 
-  processDemo(uploadId, file.path)
+  const workerPath = path.join(__dirname, "../workers/demoWorker.js")
 
-  res.json({
-    message: "Demo uploaded",
-    uploadId
+  const worker = new Worker(workerPath, {
+    workerData: { file: file.path, uploadId }
   })
-}
 
-export async function getStatus(req, res) {
+  worker.on("message", (msg) => {
+    console.log("WORKER:", msg)
+  })
 
-  const id = req.params.id
+  worker.on("error", async (err) => {
+    console.error("WORKER ERROR:", err)
 
-  const result = await pool.query(
-    "SELECT status FROM demo_uploads WHERE id=$1",
-    [id]
-  )
+    await pool.query(
+      "UPDATE demo_uploads SET status='error' WHERE id=$1",
+      [uploadId]
+    )
+  })
 
-  res.json(result.rows[0])
-}
+  worker.on("exit", (code) => {
+    if (code !== 0) {
+      console.error("Worker stopped with code", code)
+    }
+  })
 
-export async function getResult(req, res) {
-
-  const id = req.params.id
-
-  const result = await pool.query(
-    "SELECT * FROM demo_results WHERE upload_id=$1",
-    [id]
-  )
-
-  res.json(result.rows[0])
+  res.json({ uploadId })
 }

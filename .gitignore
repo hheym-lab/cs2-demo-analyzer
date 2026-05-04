@@ -5,3 +5,21 @@ dist
 build
 backend/uploads
 *.dem
+# mac
+.DS_Store
+
+# build
+dist/
+build/
+
+# logs
+logs/
+*.log
+
+# uploads (ВАЖНО — демки не пушим)
+uploads/
+*.dem
+
+# editor
+.vscode/
+.idea/

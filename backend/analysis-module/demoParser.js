@@ -2,42 +2,70 @@ import { parseEvent } from "@laihoe/demoparser2"
 
 export async function parseDemo(filePath) {
 
-  try {
+  const deaths = parseEvent(filePath, "player_death", [], [
+    "attacker_name",
+    "user_name",
+    "assister_name",
+    "headshot"
+  ])
 
-    // получаем все убийства
-    const deaths = parseEvent(
-      filePath,
-      "player_death",
-      [], // игроки (можно фильтровать)
-      ["total_rounds_played"]
-    )
+  const damages = parseEvent(filePath, "player_hurt", [], [
+    "attacker_name",
+    "dmg_health"
+  ])
 
-    const kills = deaths.length
+  const players = {}
 
-    // упрощённо считаем deaths
-    const playerDeaths = Math.floor(kills / 2)
+  function initPlayer(name) {
+    if (!players[name]) {
+      players[name] = {
+        kills: 0,
+        deaths: 0,
+        assists: 0,
+        headshots: 0,
+        damage: 0
+      }
+    }
+  }
 
-    const rounds =
-      deaths.length > 0
-        ? deaths[deaths.length - 1].total_rounds_played
-        : 0
+  for (const e of deaths) {
 
-    const kd =
-      playerDeaths === 0
-        ? kills
-        : kills / playerDeaths
-
-    return {
-      kills,
-      deaths: playerDeaths,
-      rounds,
-      kd
+    if (e.attacker_name) {
+      initPlayer(e.attacker_name)
+      players[e.attacker_name].kills++
+      if (e.headshot) players[e.attacker_name].headshots++
     }
 
-  } catch (err) {
+    if (e.user_name) {
+      initPlayer(e.user_name)
+      players[e.user_name].deaths++
+    }
 
-    console.error("PARSER ERROR:", err)
-
-    throw err
+    if (e.assister_name) {
+      initPlayer(e.assister_name)
+      players[e.assister_name].assists++
+    }
   }
+
+  for (const e of damages) {
+    if (e.attacker_name) {
+      initPlayer(e.attacker_name)
+      players[e.attacker_name].damage += e.dmg_health || 0
+    }
+  }
+
+  let result = Object.entries(players).map(([name, s]) => ({
+    player: name,
+    ...s,
+    kd: s.deaths === 0 ? s.kills : +(s.kills / s.deaths).toFixed(2),
+    hs_percent: s.kills === 0 ? 0 : Math.round((s.headshots / s.kills) * 100)
+  }))
+
+  result.sort((a, b) => (b.kills + b.damage) - (a.kills + a.damage))
+
+  return result.map((p, i) => ({
+    ...p,
+    mvp: i === 0,
+    is_winner: i < 5
+  }))
 }
