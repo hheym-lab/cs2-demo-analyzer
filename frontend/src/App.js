@@ -1,4 +1,35 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
+
+const HeatmapCanvas = ({ matches }) => {
+  const canvasRef = useRef(null)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext("2d")
+    
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    ctx.fillStyle = "#1e293b"
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    
+    matches.forEach(m => {
+      const x = m.pos_x || 0
+      const y = m.pos_y || 0
+      
+      const mappedX = ((x + 3000) / 6000) * canvas.width
+      const mappedY = canvas.height - ((y + 3000) / 6000) * canvas.height
+      
+      ctx.beginPath()
+      ctx.arc(mappedX, mappedY, 8, 0, Math.PI * 2)
+      ctx.fillStyle = "rgba(239, 68, 68, 0.8)"
+      ctx.shadowColor = "red"
+      ctx.shadowBlur = 10
+      ctx.fill()
+    })
+  }, [matches])
+
+  return <canvas ref={canvasRef} width={400} height={400} style={{ borderRadius: 8, maxWidth: "100%", marginTop: 10 }} />
+}
 
 function App() {
 
@@ -278,27 +309,34 @@ function App() {
 
         {stats.progress.length === 0 && <div>No data</div>}
 
-        {stats.progress.map((p, i) => (
-          <div key={i} style={{
-            marginBottom: 6,
-            background: "#0f172a",
-            padding: 6,
-            borderRadius: 6
-          }}>
-            {p.created_at} — {p.kills} kills
-          </div>
-        ))}
+          {stats.progress.length > 0 && (() => {
+            const maxKills = Math.max(...stats.progress.map(p => p.kills), 1);
+            return stats.progress.map((p, i) => (
+              <div key={i} style={{
+                marginBottom: 6,
+                background: "#0f172a",
+                padding: 6,
+                borderRadius: 6,
+                position: "relative",
+                overflow: "hidden"
+              }}>
+                <div style={{
+                  position: "absolute",
+                  left: 0, top: 0, bottom: 0,
+                  width: `${(p.kills / maxKills) * 100}%`,
+                  background: "rgba(59, 130, 246, 0.3)",
+                  zIndex: 0
+                }} />
+                <span style={{ position: "relative", zIndex: 1 }}>{p.created_at} — {p.kills} kills</span>
+              </div>
+            ));
+          })()}
       </div>
 
-      {/* HEATMAP (пока сырой) */}
+      {/* HEATMAP */}
       <div style={card}>
-        <h3>Heatmap (raw)</h3>
-
-        {stats.matches.map((m, i) => (
-          <div key={i}>
-            {m.player_name}: X={Math.round(m.pos_x || 0)} Y={Math.round(m.pos_y || 0)}
-          </div>
-        ))}
+        <h3>Heatmap</h3>
+        <HeatmapCanvas matches={stats.matches} />
       </div>
 
       {/* MATCHES */}

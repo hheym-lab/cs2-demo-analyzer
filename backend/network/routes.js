@@ -18,7 +18,7 @@ router.get("/user/history", authMiddleware, getHistory)
 router.get("/user/stats", authMiddleware, getStats)
 
 // PLAYERS
-// 🔥 получить игроков
+// получить игроков
 router.get("/user/players/:id", authMiddleware, async (req, res) => {
   const r = await pool.query(
     "SELECT DISTINCT player_name, steamid FROM demo_results WHERE upload_id=$1",
@@ -27,7 +27,7 @@ router.get("/user/players/:id", authMiddleware, async (req, res) => {
   res.json(r.rows)
 })
 
-// 🔥 выбрать игрока
+// выбрать игрока
 router.post("/user/select-player", authMiddleware, async (req, res) => {
   const { uploadId, player } = req.body
 

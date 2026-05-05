@@ -63,7 +63,7 @@ import { parseEvents } from "../demoparser2/src/node/index.js"
             firstKillDone = true
           }
 
-          // 🔥 POSITION (для heatmap)
+          // POSITION (для heatmap)
           stats[attacker].positions.push({
             x: e.attacker_x,
             y: e.attacker_y
@@ -100,6 +100,8 @@ import { parseEvents } from "../demoparser2/src/node/index.js"
         ? s.positions.reduce((a, p) => a + p.y, 0) / s.positions.length
         : 0
 
+      const killPositions = JSON.stringify(s.positions)
+
       await pool.query(
         `INSERT INTO demo_results(
           upload_id,
@@ -117,9 +119,10 @@ import { parseEvents } from "../demoparser2/src/node/index.js"
           kast,
           pos_x,
           pos_y,
-          clutch_wins
+          clutch_wins,
+          kill_positions
         )
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
         [
           workerData.uploadId,
           id,
@@ -136,7 +139,8 @@ import { parseEvents } from "../demoparser2/src/node/index.js"
           kast,
           avgX,
           avgY,
-          s.clutchWins
+          s.clutchWins,
+          killPositions
         ]
       )
     }
